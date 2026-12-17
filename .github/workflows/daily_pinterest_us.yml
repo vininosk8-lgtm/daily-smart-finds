@@ -91,5 +91,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add data/products_queue.json docs/products.json docs/pins docs/guides 2>/dev/null || true
-          git diff --cached --quiet || git commit -m "chore: publish new static pins & update storefront [skip ci]"
+          git diff --cached --quiet || git commit -m "chore: publish new static pins & update storefront"
           git push || true
