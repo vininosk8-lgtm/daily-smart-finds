@@ -122,7 +122,7 @@ def _design_pin_1_editorial_header(
     draw.rounded_rectangle((PIN_W // 2 - 48, 286, PIN_W // 2 + 48, 291), radius=3, fill=TERRACOTTA)
 
     # Single understated floating pill in bottom-right corner
-    tag_txt = f"★ {rating_text}  •  {price_badge}" if price_badge and price_badge != "On Amazon" else f"★ {rating_text}  •  Amazon Find"
+    tag_txt = f"★ {rating_text}  •  Amazon Find"
     bbox = draw.textbbox((0, 0), tag_txt, font=pill_font)
     tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
     px1, py1 = PIN_W - 44, PIN_H - 44
@@ -174,9 +174,7 @@ def _design_pin_2_airy_glass_card(
     for i, ln in enumerate(lines):
         draw.text((PIN_W // 2, top_y + i * 52), ln, font=head_font, fill=INK, anchor="mm")
 
-    sub_parts = [f"★ {rating_text}", reviews_text]
-    if price_badge and price_badge != "On Amazon":
-        sub_parts.append(price_badge)
+    sub_parts = [f"★ {rating_text}", reviews_text, "Amazon US"]
     draw.text((PIN_W // 2, cy0 + 178), "  •  ".join(sub_parts), font=sub_font, fill=MUTED, anchor="mm")
 
     # Clean minimal terracotta pill CTA
@@ -222,10 +220,7 @@ def _design_pin_3_framed_showcase(
 
     # Minimalist footer metadata
     draw = ImageDraw.Draw(canvas)
-    meta_parts = [f"★ {rating_text} ({reviews_text})"]
-    if price_badge and price_badge != "On Amazon":
-        meta_parts.append(price_badge)
-    meta_parts.append("Amazon US")
+    meta_parts = [f"★ {rating_text}  •  {reviews_text}", "Amazon US"]
     draw.text((PIN_W // 2, fy + fh + 74), "   •   ".join(meta_parts), font=meta_font, fill=INK, anchor="mm")
     draw.text((PIN_W // 2, fy + fh + 124), BRAND_NAME.upper(), font=brand_font, fill=TERRACOTTA, anchor="mm")
 
@@ -269,3 +264,76 @@ def create_static_pins(
         paths.append(out_p)
         print(f"[pin_designer_en] Static Pin #{idx}/3 ready ({PIN_W}x{PIN_H}): {out_p.name}")
     return paths
+
+
+def create_listicle_pin(
+    slug: str,
+    eyebrow: str,
+    headline: str,
+    subtitle: str,
+    hero_images: list[Image.Image],
+) -> Path:
+    """
+    Creates an ultra-high-CTR 1000x1500 (2:3) Listicle Guide Pin pointing to our own verified GitHub Pages guide!
+    Uses a clean 2x2 editorial collage (if >=2 photos) or crisp framed hero photo + bold numbered listicle title.
+    """
+    canvas = Image.new("RGBA", (PIN_W, PIN_H), CREAM + (255,))
+    draw = ImageDraw.Draw(canvas)
+
+    eye_font = _load_font(23, bold=True)
+    head_font = _load_font(52, bold=True, serif=True)
+    sub_font = _load_font(26, bold=False)
+    cta_font = _load_font(26, bold=True)
+    brand_font = _load_font(20, bold=True)
+
+    # Top editorial zone
+    draw.text((PIN_W // 2, 68), eyebrow.upper(), font=eye_font, fill=TERRACOTTA, anchor="mm")
+    lines = _wrap_text(headline, head_font, PIN_W - 110, max_lines=3)
+    y_cursor = 140
+    for ln in lines:
+        draw.text((PIN_W // 2, y_cursor), ln, font=head_font, fill=INK, anchor="mm")
+        y_cursor += 64
+
+    draw.text((PIN_W // 2, y_cursor + 12), subtitle[:58], font=sub_font, fill=MUTED, anchor="mm")
+
+    # Visual showcase zone (clean grid or single hero)
+    grid_top = max(y_cursor + 56, 360)
+    grid_bottom = 1310
+    grid_h = grid_bottom - grid_top
+    pad_x = 58
+    grid_w = PIN_W - pad_x * 2
+
+    imgs = [im.convert("RGB") for im in hero_images if im is not None]
+    if len(imgs) >= 4:
+        gap = 18
+        cw = (grid_w - gap) // 2
+        ch = (grid_h - gap) // 2
+        coords = [
+            (pad_x, grid_top),
+            (pad_x + cw + gap, grid_top),
+            (pad_x, grid_top + ch + gap),
+            (pad_x + cw + gap, grid_top + ch + gap),
+        ]
+        for im, (x, y) in zip(imgs[:4], coords):
+            canvas.alpha_composite(_rounded_image(_cover_crop(im, cw, ch), radius=24), (x, y))
+    elif len(imgs) >= 2:
+        gap = 18
+        ch = (grid_h - gap) // 2
+        for idx, im in enumerate(imgs[:2]):
+            y = grid_top + idx * (ch + gap)
+            canvas.alpha_composite(_rounded_image(_cover_crop(im, grid_w, ch), radius=28), (pad_x, y))
+    elif imgs:
+        canvas.alpha_composite(_rounded_image(_cover_crop(imgs[0], grid_w, grid_h), radius=30), (pad_x, grid_top))
+
+    # Clean CTA button + Brand signature
+    draw = ImageDraw.Draw(canvas)
+    cta_w, cta_h = 380, 62
+    bx0, by0 = (PIN_W - cta_w) // 2, 1344
+    draw.rounded_rectangle((bx0, by0, bx0 + cta_w, by0 + cta_h), radius=31, fill=TERRACOTTA)
+    draw.text((PIN_W // 2, by0 + cta_h // 2), "See the Full List  →", font=cta_font, fill=WHITE, anchor="mm")
+    draw.text((PIN_W // 2, 1448), BRAND_NAME.upper() + "  •  CURATED GUIDE", font=brand_font, fill=MUTED, anchor="mm")
+
+    out_p = OUTPUT_DIR / f"listicle_{slug}.jpg"
+    canvas.convert("RGB").save(out_p, format="JPEG", quality=93, optimize=True)
+    print(f"[pin_designer_en] Listicle Pin ready ({PIN_W}x{PIN_H}): {out_p.name}")
+    return out_p

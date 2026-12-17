@@ -1,16 +1,22 @@
-"""Orchestrator for Daily Smart Finds (Amazon US + Pinterest — 3 Clean Static Pins + Optional Video)."""
+"""Orchestrator for Daily Smart Finds (Amazon US + Pinterest — 3 Compliant Static Pins + Auto Listicle Guides)."""
 
 from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import sys
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 
-from config import QUEUE_PATH, SITE_BASE_URL, VIDEOS_PER_RUN
-from media_en import generate_product_scenes
-from pin_designer_en import create_static_pins
+import requests
+from PIL import Image
+
+from config import DOCS_DIR, QUEUE_PATH, SITE_BASE_URL, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, VIDEOS_PER_RUN
+from listicle_builder import build_all_listicle_guides
+from media_en import generate_agnes_scene, generate_product_scenes
+from pin_designer_en import create_listicle_pin, create_static_pins
 from pinterest_publisher import (
     publish_image_pin_api_v5,
     publish_video_pin_api_v5,
@@ -34,21 +40,75 @@ def save_queue(items: list[dict[str, Any]]) -> None:
     QUEUE_PATH.write_text(json.dumps(items, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
+def _send_listicle_pin_to_telegram(guide: dict[str, Any], pin_path: Path) -> None:
+    if not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHAT_ID or not pin_path.exists():
+        return
+    base_url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}"
+    cap = (
+        f"🔥 PIN DE LISTA (ALTÍSSIMO CTR — aponta pro SEU site verificado!)\n"
+        f"📂 Pasta (Board): {guide['board']}\n"
+        f"📄 Guia com {guide['item_count']} produtos da Amazon (cookie 24h!)\n\n"
+        f"TITLE:\n{guide['pin_title']}\n\n"
+        f"DESCRIPTION:\n{guide['pin_description']}"
+    )
+    with pin_path.open("rb") as fh:
+        requests.post(
+            f"{base_url}/sendPhoto",
+            data={"chat_id": TELEGRAM_CHAT_ID, "caption": cap[:1024]},
+            files={"photo": (pin_path.name, fh, "image/jpeg")},
+            timeout=90,
+        ).raise_for_status()
+    requests.post(
+        f"{base_url}/sendMessage",
+        json={"chat_id": TELEGRAM_CHAT_ID, "text": guide["url"], "disable_web_page_preview": True},
+        timeout=25,
+    ).raise_for_status()
+    print(f"[main] Listicle Pin sent to Telegram -> {guide['url']}")
+
+
+def generate_listicle_pin_for_guide(slug: str = "kitchen-upgrades") -> int:
+    guides = build_all_listicle_guides()
+    target = next((g for g in guides if g["slug"] == slug), guides[0] if guides else None)
+    if not target:
+        print("[main] No guide available to generate Listicle Pin.")
+        return 0
+
+    # Gather up to 4 clean editorial photos (reuse existing thumbs or generate sunlit collage hero via Agnes)
+    hero_imgs: list[Image.Image] = []
+    for item in target["items"][:4]:
+        rel = str(item.get("image_url") or "")
+        if rel.startswith("./"):
+            local_p = DOCS_DIR / rel[2:]
+            if local_p.exists():
+                hero_imgs.append(Image.open(local_p).convert("RGB"))
+
+    if len(hero_imgs) < 2:
+        prompt = (
+            f"Warm sunlit editorial overhead lifestyle photo of curated {target['category']} essentials neatly arranged "
+            f"on a bright marble and natural wood surface in an aesthetic modern American home, morning window light, clean uncluttered composition"
+        )
+        im = generate_agnes_scene(prompt, ratio="2:3")
+        if im:
+            hero_imgs.insert(0, im)
+
+    pin_path = create_listicle_pin(
+        slug=target["slug"],
+        eyebrow=f"{target['item_count']} Curated Amazon Picks",
+        headline=target["headline"],
+        subtitle=target["subtitle"],
+        hero_images=hero_imgs,
+    )
+    pins_dir = DOCS_DIR / "pins"
+    pins_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(pin_path, pins_dir / pin_path.name)
+    _send_listicle_pin_to_telegram(target, pin_path)
+    return 0
+
+
 def run_pipeline(count: int = 1, demo_mode: bool = False, mode: str = "static") -> int:
     queue = load_queue()
     if demo_mode:
-        targets = [queue[0]] if queue else [{
-            "id": "demo-us-001",
-            "title": "Electric Spin Scrubber Cordless Cleaning Brush 7 Replaceable Heads",
-            "short_name": "Cordless Spin Scrubber",
-            "category": "Home & Cleaning",
-            "price_usd": 35.99,
-            "rating": 4.7,
-            "reviews_count": 12400,
-            "affiliate_url": SITE_BASE_URL,
-            "board": "Viral Home & Cleaning Finds",
-            "status": "demo",
-        }]
+        targets = [queue[0]] if queue else []
     else:
         targets = [
             item for item in queue
@@ -58,11 +118,12 @@ def run_pipeline(count: int = 1, demo_mode: bool = False, mode: str = "static") 
         ][:count]
 
     if not targets:
-        print("[main] No pending products with real Amazon affiliate links in data/products_queue.json yet.")
+        print("[main] No pending products in queue; refreshing listicle guides only.")
+        build_all_listicle_guides()
         return 0
 
     for prod in targets:
-        print(f"\n[main] Processing US Find ({mode} mode): {prod['title']} (${prod.get('price_usd', 0):.2f})")
+        print(f"\n[main] Processing US Find ({mode} mode): {prod['title']}")
         script = create_english_script(prod)
         dest_link = str(prod.get("affiliate_url") or SITE_BASE_URL).strip()
         if "PASTE_YOUR" in dest_link:
@@ -70,7 +131,6 @@ def run_pipeline(count: int = 1, demo_mode: bool = False, mode: str = "static") 
 
         api_published = False
 
-        # A. 3 Clean High-CTR Static Pins (1000x1500, 2:3)
         if mode in ("static", "both"):
             scenes = generate_product_scenes(prod, script.get("scene_prompts") or [], ratio="2:3")
             pin_paths = create_static_pins(prod, script, scenes)
@@ -95,7 +155,6 @@ def run_pipeline(count: int = 1, demo_mode: bool = False, mode: str = "static") 
 
             send_static_pins_to_telegram(prod, script, pin_paths, published_via_api=api_published)
 
-        # B. Optional 9:16 Video Pin
         if mode in ("video", "both"):
             video_path = create_english_video(prod, script)
             if not demo_mode and mode == "video":
@@ -122,6 +181,8 @@ def run_pipeline(count: int = 1, demo_mode: bool = False, mode: str = "static") 
             prod["processed_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
             save_queue(queue)
 
+    # Always refresh all 4 curated Listicle Guide HTML pages after adding new product thumbnails!
+    build_all_listicle_guides()
     return 0
 
 
@@ -132,7 +193,10 @@ def main() -> int:
     parser.add_argument("--count", type=int, default=VIDEOS_PER_RUN)
     parser.add_argument("--mode", choices=["static", "video", "both"], default="static")
     parser.add_argument("--demo", action="store_true")
+    parser.add_argument("--listicle-slug", type=str, default="", help="Generate & deliver a Listicle Guide Pin for the given slug")
     args = parser.parse_args()
+    if args.listicle_slug:
+        return generate_listicle_pin_for_guide(args.listicle_slug)
     return run_pipeline(count=args.count, demo_mode=args.demo, mode=args.mode)
 
 
