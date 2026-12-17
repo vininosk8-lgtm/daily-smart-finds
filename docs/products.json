@@ -1,22 +1,22 @@
 [
   {
-    "id": "amz-B0C2FMZMHP",
-    "title": "ChomChom Pet Hair Roller",
-    "category": "Home & Cleaning",
-    "price_display": "$19.55",
-    "summary": "★ 4.5 (206,668 Amazon reviews) — ChomChom Roller Pet Hair Remover – Original Size Reusable Lint Roller for Cat & Dog H",
-    "image_url": "",
-    "affiliate_url": "https://link.amazon/B0b6nUAoK",
-    "added_at": "2026-12-17"
-  },
-  {
     "id": "amz-B0CTJGJL2T",
     "title": "Candle Warmer Lamp",
     "category": "Home & Cleaning",
     "price_display": "$16.99",
-    "summary": "★ 4.6 (13,174 Amazon reviews) — GODONLIF Candle Warmer Lamp with Timer, Dimmable Wax Melt Warmer Lamp for Jar Candles",
+    "summary": "Cozy dimmable candle warmer lamp with a timer to make jar candles last longer.",
     "image_url": "",
     "affiliate_url": "https://link.amazon/B0d9WRn6x",
+    "added_at": "2026-12-17"
+  },
+  {
+    "id": "amz-B0C2FMZMHP",
+    "title": "ChomChom Pet Hair Roller",
+    "category": "Home & Cleaning",
+    "price_display": "$19.55",
+    "summary": "The viral pet hair remover that actually works on furniture and rugs for under 20 dollars.",
+    "image_url": "",
+    "affiliate_url": "https://link.amazon/B0b6nUAoK",
     "added_at": "2026-12-17"
   },
   {
