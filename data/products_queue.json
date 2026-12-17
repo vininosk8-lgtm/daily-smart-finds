@@ -42,8 +42,9 @@
     "rating": 4.5,
     "reviews_count": 123080,
     "affiliate_url": "https://link.amazon/B00eqfo9C",
-    "image_url": "",
-    "status": "pending"
+    "image_url": "./pins/thumb_amz-B0764HS4SL.jpg",
+    "status": "delivered",
+    "processed_at": "2026-12-17T19:50:47+00:00"
   },
   {
     "id": "amz-B0CPLVLFK2",
