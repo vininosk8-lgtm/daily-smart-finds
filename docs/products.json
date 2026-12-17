@@ -1,13 +1,52 @@
 [
   {
-    "id": "welcome-guide",
-    "title": "Curated Smart Home, Kitchen & Everyday Viral Finds",
-    "category": "Home & Gadgets",
-    "price_display": "Updated Daily",
-    "summary": "We hand-pick high-rated, practical everyday upgrades and viral finds available on Amazon US.",
+    "id": "amz-B0C2FMZMHP",
+    "title": "ChomChom Pet Hair Roller",
+    "category": "Home & Cleaning",
+    "price_display": "$19.55",
+    "summary": "★ 4.5 (206,668 Amazon reviews) — ChomChom Roller Pet Hair Remover – Original Size Reusable Lint Roller for Cat & Dog H",
     "image_url": "",
-    "affiliate_url": "https://www.amazon.com/gp/bestsellers",
-    "added_at": "2026-12-17",
-    "is_placeholder": true
+    "affiliate_url": "https://link.amazon/B0b6nUAoK",
+    "added_at": "2026-12-17"
+  },
+  {
+    "id": "amz-B0CTJGJL2T",
+    "title": "Candle Warmer Lamp",
+    "category": "Home & Cleaning",
+    "price_display": "$16.99",
+    "summary": "★ 4.6 (13,174 Amazon reviews) — GODONLIF Candle Warmer Lamp with Timer, Dimmable Wax Melt Warmer Lamp for Jar Candles",
+    "image_url": "",
+    "affiliate_url": "https://link.amazon/B0d9WRn6x",
+    "added_at": "2026-12-17"
+  },
+  {
+    "id": "amz-B0764HS4SL",
+    "title": "Fullstar Vegetable Chopper",
+    "category": "Kitchen Gadgets",
+    "price_display": "$24.99",
+    "summary": "★ 4.5 (123,080 Amazon reviews) — Fullstar Pro Original Vegetable Chopper & Spiralizer, All-in-1 Kitchen Tool",
+    "image_url": "",
+    "affiliate_url": "https://link.amazon/B00eqfo9C",
+    "added_at": "2026-12-17"
+  },
+  {
+    "id": "amz-B0CPLVLFK2",
+    "title": "5-in-1 Immersion Blender",
+    "category": "Kitchen Gadgets",
+    "price_display": "$35.99",
+    "summary": "★ 4.5 (8,885 Amazon reviews) — Turelar Immersion Blender Handheld Corded, 1100W 5 in 1 Hand Blender Set",
+    "image_url": "",
+    "affiliate_url": "https://link.amazon/B03PyVtQk",
+    "added_at": "2026-12-17"
+  },
+  {
+    "id": "amz-B0D3ZBFMW6",
+    "title": "Handheld Vacuum Food Sealer",
+    "category": "Kitchen Gadgets",
+    "price_display": "Check on Amazon",
+    "summary": "★ 4.6 (16,997 Amazon reviews) — Chef Preserve Compact Vacuum Sealer for Food with 30 Reusable Vacuum Bags Portable Ha",
+    "image_url": "",
+    "affiliate_url": "https://link.amazon/B0gbGq3wP",
+    "added_at": "2026-12-17"
   }
 ]
