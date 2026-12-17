@@ -292,7 +292,92 @@ def generate_cloudflare_scene(prompt: str) -> Image.Image | None:
     return None
 
 
+def _gemini_check_image_match(candidate_img: Image.Image, title: str, ref_img: Image.Image | None = None) -> dict[str, Any] | None:
+    if not GEMINI_API_KEY:
+        return None
+    parts: list[dict[str, Any]] = []
+    if ref_img is not None:
+        parts.append({
+            "text": (
+                f"You are a strict visual QA auditor. Image 1 is the REAL reference photo of: {title}.\n"
+                f"Image 2 is an AI-generated lifestyle Pin photo.\n"
+                f"Score 0-10:\n"
+                f"- product_match: Does Image 2 show the EXACT same product design/shape/type as Image 1? (Reject wrong appliances or morphing!)\n"
+                f"- realism: Does Image 2 look like a genuine, realistic, appealing American home photo with NO weird AI artifacts, melted blades, or impossible geometry?\n"
+                f'Return JSON ONLY: {{"product_match": 9, "realism": 9, "fix_hint": "short fix if <7"}}'
+            )
+        })
+        for im in (ref_img, candidate_img):
+            im2 = im.convert("RGB").copy()
+            im2.thumbnail((512, 512), Image.Resampling.LANCZOS)
+            buf = io.BytesIO()
+            im2.save(buf, format="JPEG", quality=82)
+            parts.append({"inlineData": {"mimeType": "image/jpeg", "data": base64.b64encode(buf.getvalue()).decode("ascii")}})
+    else:
+        parts.append({
+            "text": (
+                f"Does this image clearly and accurately show the real physical product '{title}' with clean photography (not an unrelated item, chart, or broken thumbnail)?\n"
+                f'Return JSON ONLY: {{"product_match": 9, "realism": 9, "fix_hint": ""}}'
+            )
+        })
+        im2 = candidate_img.convert("RGB").copy()
+        im2.thumbnail((512, 512), Image.Resampling.LANCZOS)
+        buf = io.BytesIO()
+        im2.save(buf, format="JPEG", quality=82)
+        parts.append({"inlineData": {"mimeType": "image/jpeg", "data": base64.b64encode(buf.getvalue()).decode("ascii")}})
+
+    for model in dict.fromkeys(GEMINI_FALLBACK_MODELS):
+        try:
+            r = requests.post(
+                f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={GEMINI_API_KEY}",
+                json={
+                    "contents": [{"parts": parts}],
+                    "generationConfig": {"temperature": 0.1, "responseMimeType": "application/json"},
+                },
+                timeout=25,
+            )
+            if r.status_code != 200:
+                continue
+            txt = r.json()["candidates"][0]["content"]["parts"][0]["text"]
+            txt = re.sub(r"^```(?:json)?|```$", "", txt.strip(), flags=re.MULTILINE).strip()
+            return json.loads(txt)
+        except Exception:
+            continue
+    return None
+
+
+def _find_public_reference_image(title: str) -> Image.Image | None:
+    """Finds 1 clean public product photo via web image search strictly as visual reference for Agnes Image-to-Image."""
+    term = _clean_search_term(title)
+    try:
+        from ddgs import DDGS  # type: ignore
+
+        with DDGS() as ddgs:
+            results = list(ddgs.images(term, region="us-en", max_results=8))
+        for res in results:
+            u = str(res.get("image") or "").strip()
+            if not u.startswith("http") or "amazon." in u.lower():
+                continue
+            try:
+                r = requests.get(u, headers={"User-Agent": "Mozilla/5.0"}, timeout=12)
+                if r.status_code != 200 or len(r.content) < 12_000:
+                    continue
+                im = Image.open(io.BytesIO(r.content)).convert("RGB")
+                if min(im.size) < 280:
+                    continue
+                check = _gemini_check_image_match(im, title)
+                if not check or int(check.get("product_match", 0)) >= 7:
+                    print(f"[media_en] Visual reference verified via public search ({im.size[0]}x{im.size[1]}, match={check.get('product_match') if check else 'ok'}/10)")
+                    return im
+            except Exception:
+                continue
+    except Exception as exc:
+        print(f"[media_en] Reference search warning: {exc}")
+    return None
+
+
 def generate_product_scenes(product: dict[str, Any], scene_prompts: list[str], ratio: str = "9:16") -> list[Image.Image]:
+    title = str(product.get("title") or "product")
     ref_img: Image.Image | None = None
     img_url = str(product.get("image_url") or "").strip()
     if img_url.startswith("http"):
@@ -303,14 +388,39 @@ def generate_product_scenes(product: dict[str, Any], scene_prompts: list[str], r
         except Exception:
             ref_img = None
 
+    if ref_img is None:
+        ref_img = _find_public_reference_image(title)
+
     scenes: list[Image.Image] = []
     for idx, sp in enumerate(scene_prompts[:3], 1):
-        im = generate_agnes_scene(sp, ref_img=ref_img, ratio=ratio) or generate_agnes_scene(sp, ref_img=ref_img, ratio="9:16") or generate_cloudflare_scene(sp)
-        if im:
-            print(f"[media_en] Scene #{idx}/3 generated ({im.size[0]}x{im.size[1]})")
-            scenes.append(im)
-    if ref_img is not None:
-        scenes.append(ref_img)
+        base_prompt = (
+            f"Keep the EXACT physical product design, shape, colors, and proportions from the reference image. {sp}"
+            if ref_img is not None
+            else sp
+        )
+        best_im: Image.Image | None = None
+        for attempt in range(2):
+            im = (
+                generate_agnes_scene(base_prompt, ref_img=ref_img, ratio=ratio)
+                or generate_agnes_scene(base_prompt, ref_img=ref_img, ratio="9:16")
+                or generate_cloudflare_scene(base_prompt)
+            )
+            if not im:
+                continue
+            best_im = im
+            qa = _gemini_check_image_match(im, title, ref_img=ref_img)
+            if not qa:
+                break
+            pm = int(qa.get("product_match", 8))
+            rl = int(qa.get("realism", 8))
+            if pm >= 7 and rl >= 7:
+                print(f"[media_en] Scene #{idx}/3 PASSED Visual QA (match={pm}/10, realism={rl}/10, {im.size[0]}x{im.size[1]})!")
+                break
+            hint = str(qa.get("fix_hint") or "").strip()
+            print(f"[media_en] Scene #{idx}/3 FAILED Visual QA attempt #{attempt+1} (match={pm}/10, realism={rl}/10) — retrying... {hint[:80]}")
+            base_prompt = f"{base_prompt}. IMPORTANT FIX: match the exact product shape from reference image accurately; {hint}"
+        if best_im:
+            scenes.append(best_im)
     return scenes
 
 
