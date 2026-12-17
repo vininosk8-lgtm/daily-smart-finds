@@ -1,4 +1,4 @@
-name: Daily Smart Finds — US Pinterest Video Pin Bot
+name: Daily Smart Finds — US Pinterest Pins Bot (3 Static Pins / Product)
 
 on:
   schedule:
@@ -7,11 +7,15 @@ on:
   workflow_dispatch:
     inputs:
       count:
-        description: "Number of English videos to generate"
+        description: "Number of products to process (3 Static Pins each)"
         required: false
         default: "1"
+      mode:
+        description: "Output mode: static (3 clean 1000x1500 Pins), video, or both"
+        required: false
+        default: "static"
       demo_mode:
-        description: "Run live English demo video without needing real amzn.to links yet (true/false)"
+        description: "Run demo mode without needing pending amzn.to links (true/false)"
         required: false
         default: "false"
 
@@ -21,7 +25,7 @@ permissions:
 jobs:
   generate-us-pin:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 25
 
     steps:
       - name: Checkout repository
@@ -33,7 +37,7 @@ jobs:
           python-version: "3.12"
           cache: "pip"
 
-      - name: Install Linux fonts for English captions
+      - name: Install Linux fonts for editorial Pinterest Pins
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq fonts-dejavu-core fonts-liberation
@@ -43,7 +47,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Generate English 9:16 Video Pin and deliver
+      - name: Generate 3 Clean High-CTR Pinterest Pins and deliver
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           AGNES_API_KEY: ${{ secrets.AGNES_API_KEY }}
@@ -56,27 +60,30 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           VIDEOS_PER_RUN: ${{ github.event.inputs.count || '1' }}
+          PIN_MODE: ${{ github.event.inputs.mode || 'static' }}
         run: |
           if [ "${{ github.event.inputs.demo_mode }}" = "true" ]; then
-            python main.py --demo
+            python main.py --demo --mode "${PIN_MODE}"
           else
-            python main.py --count "${VIDEOS_PER_RUN}"
+            python main.py --count "${VIDEOS_PER_RUN}" --mode "${PIN_MODE}"
           fi
 
-      - name: Upload video artifact backup
+      - name: Upload generated Pins backup
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: us-pinterest-pin-${{ github.run_number }}
-          path: output/*.mp4
+          name: us-pinterest-pins-${{ github.run_number }}
+          path: |
+            output/*.jpg
+            output/*.mp4
           retention-days: 7
           if-no-files-found: ignore
 
-      - name: Commit updated storefront and product queue
+      - name: Commit updated storefront, pin images, and queue
         if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/products_queue.json docs/products.json 2>/dev/null || true
-          git diff --cached --quiet || git commit -m "chore: update US storefront & queue [skip ci]"
+          git add data/products_queue.json docs/products.json docs/pins 2>/dev/null || true
+          git diff --cached --quiet || git commit -m "chore: publish new static pins & update storefront [skip ci]"
           git push || true

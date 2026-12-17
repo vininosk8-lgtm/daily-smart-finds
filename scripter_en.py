@@ -1,4 +1,4 @@
-"""US English viral script & Pinterest SEO generator (11-14s high-retention copy + FTC compliance)."""
+"""US English Pinterest SEO & conversion copywriter (3 unique Pin variants per product + video script)."""
 
 from __future__ import annotations
 
@@ -12,11 +12,11 @@ import requests
 from config import GEMINI_API_KEY, GEMINI_FALLBACK_MODELS
 
 HOOK_FRAMEWORKS = [
-    ("pain_interrupt", "Pain Interrupt: open by calling out a frustrating daily chore this product fixes instantly (e.g. 'Stop scrubbing on your hands and knees...')"),
-    ("price_shock", "Value Shock: contrast how expensive this looks with its affordable Amazon price (e.g. 'I thought this was eighty bucks, turns out...')"),
-    ("social_proof", "Viral Curiosity: open with why thousands of Amazon shoppers are obsessed with this find"),
-    ("skeptic_flip", "Skeptic Flip: admit you thought it was just hype until you saw how fast it actually works"),
-    ("secret_hack", "Smart Upgrade: frame it as the tiny everyday upgrade that saves time every single week"),
+    ("pain_interrupt", "Pain Interrupt: call out a daily frustration this product fixes immediately"),
+    ("price_shock", "Value Shock: contrast high perceived value with the affordable Amazon price"),
+    ("social_proof", "Viral Curiosity: highlight why thousands of Amazon shoppers love this find"),
+    ("skeptic_flip", "Skeptic Flip: admit you thought it was hype until seeing how well it works"),
+    ("secret_hack", "Smart Upgrade: frame it as the clever everyday upgrade worth owning"),
 ]
 
 
@@ -78,40 +78,45 @@ def create_english_script(product: dict[str, Any]) -> dict[str, Any]:
 
     result: dict[str, Any] | None = None
     if GEMINI_API_KEY:
-        prompt = f"""You are a top US short-form video creator making authentic, conversational Pinterest Video Pins for Amazon US finds (brand: Daily Smart Finds).
-Create a punchy, natural American English script (target duration: 11–14 seconds, 28–38 words MAX) that sounds like a real friend recommending a clever find — NOT a cheesy TV commercial.
+        prompt = f"""You are a senior US Pinterest affiliate strategist & editorial designer creating clean, high-converting Pinterest Pins for Amazon US finds (brand: Daily Smart Finds).
 
 PRODUCT DATA:
 - Official Name: {title}
 - Short Name: {short_name}
 - Category: {category}
-- Price: {price_badge} (spoken naturally: "{price_spoken}")
-- Social Proof: {reviews_spoken}
+- Price: {price_badge} (natural speech: "{price_spoken}")
+- Social Proof: {reviews_spoken} ({reviews_badge})
 - Hook Angle: {chosen_style} — {chosen_desc}
 
-STRICT RULES:
-1. FIDELITY: Only describe what this product genuinely does. Never invent features.
-2. NATURAL US SPEECH (28–38 words MAX):
-   - NO dimensions/inches/cm in narration.
-   - NO exact cents ("thirty-five dollars and ninety-nine cents"); use "{price_spoken}".
-   - End with a natural CTA pointing to the Pin link (e.g. "It's {price_spoken} on Amazon — tap the link on this Pin to check it out!").
-3. THREE-LAYER HOOK ALIGNMENT: "hook_overlay_lines" (2 crisp lines, max 20 chars each) must match the opening line so muted viewers stop scrolling.
-4. PINTEREST SEO METADATA:
-   - "pin_title": searchable US Pinterest title (45–85 chars, strong buyer keywords).
-   - "pin_description": 2–3 natural sentences with US search keywords + MUST end with "#ad #amazonfinds" and 2 niche hashtags (total <= 380 chars).
-   - "summary": 1-sentence clean card summary (<= 110 chars) for our storefront page.
-5. "scene_prompts": 3 candid iPhone-style vertical photo prompts set in a real American home/garage/bathroom matching the product category (Scene 1: product actively solving the problem; Scene 2: close-up tactile detail; Scene 3: clean organized result). Natural daylight, candid UGC look. Never use words like "studio", "4K", "photorealistic", "cinematic", or negative phrases.
+CREATE:
+1. "pin_variants": EXACTLY 3 DISTINCT Pinterest Pin copy angles for this SAME product (so we can post 3 fresh, non-duplicate Pins!):
+   - Variant 1 (Benefit / Problem-Solver angle)
+   - Variant 2 (Social Proof / Why Shoppers Love It angle)
+   - Variant 3 (Aesthetic / Smart Budget Upgrade angle)
+   Each variant MUST have:
+   - "image_headline": crisp, clean editorial headline for the image itself (5 to 9 words MAX, NO emojis, NO hashtags, high curiosity/clarity — e.g. "The Kitchen Tool That Cuts Prep Time In Half")
+   - "pin_title": searchable US Pinterest SEO title (45–90 chars)
+   - "pin_description": 2 natural sentences with US search keywords ending with "#ad #amazonfinds" + 2 niche hashtags (<= 380 chars)
+2. "scene_prompts": EXACTLY 3 DISTINCT vertical (2:3) lifestyle photography prompts in a bright, aspirational yet real American home/kitchen/bathroom/garage matching the product:
+   - Scene 1: Wide sunlit hero shot of {title} actively placed in a clean, gorgeous American home setting (magazine-worthy natural window light, realistic physical scale).
+   - Scene 2: Tactile close-up action shot showing the key feature/detail of {short_name} in real use with crisp natural lighting.
+   - Scene 3: Aesthetic organized "after" scene featuring {short_name} neatly styled on a counter/table/shelf in warm morning light.
+   - NEVER use buzzwords ("4K", "8K", "photorealistic", "CGI", "studio") or negative phrases ("no text", "no watermark"). Keep backgrounds clean, uncluttered, and Pinterest-aesthetic!
+3. Also provide short video fields ("hook_banner", "hook_overlay_lines", "narration" 28-38 words, "summary" <= 110 chars).
 
 RETURN VALID JSON ONLY (no markdown fences):
 {{
   "hook_style": "{chosen_style}",
-  "hook_banner": "SHORT TOP TAG (<=20 chars)",
-  "hook_overlay_lines": ["Line 1 (<=20 chars)", "Line 2 (<=20 chars)"],
-  "narration": "Natural spoken English script (28-38 words).",
-  "pin_title": "Searchable Pinterest title",
-  "pin_description": "SEO description ending with #ad #amazonfinds #nichetag",
-  "summary": "Clean 1-sentence summary for storefront card.",
-  "scene_prompts": ["Scene 1 prompt", "Scene 2 prompt", "Scene 3 prompt"]
+  "hook_banner": "AMAZON VIRAL FIND",
+  "hook_overlay_lines": ["Short line 1", "Short line 2"],
+  "narration": "Natural spoken US English script (28-38 words).",
+  "summary": "Clean 1-sentence storefront summary.",
+  "pin_variants": [
+    {{"image_headline": "...", "pin_title": "...", "pin_description": "... #ad #amazonfinds #tag"}},
+    {{"image_headline": "...", "pin_title": "...", "pin_description": "... #ad #amazonfinds #tag"}},
+    {{"image_headline": "...", "pin_title": "...", "pin_description": "... #ad #amazonfinds #tag"}}
+  ],
+  "scene_prompts": ["Scene 1...", "Scene 2...", "Scene 3..."]
 }}"""
 
         for model in dict.fromkeys(GEMINI_FALLBACK_MODELS):
@@ -120,10 +125,7 @@ RETURN VALID JSON ONLY (no markdown fences):
                     f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={GEMINI_API_KEY}",
                     json={
                         "contents": [{"parts": [{"text": prompt}]}],
-                        "generationConfig": {
-                            "temperature": 0.75,
-                            "responseMimeType": "application/json",
-                        },
+                        "generationConfig": {"temperature": 0.78, "responseMimeType": "application/json"},
                     },
                     timeout=35,
                 )
@@ -132,39 +134,60 @@ RETURN VALID JSON ONLY (no markdown fences):
                 txt = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
                 txt = re.sub(r"^```(?:json)?|```$", "", txt.strip(), flags=re.MULTILINE).strip()
                 parsed = json.loads(txt)
-                if parsed.get("narration") and parsed.get("pin_title"):
+                if parsed.get("pin_variants") and len(parsed["pin_variants"]) >= 3:
                     result = parsed
                     break
             except Exception as exc:
                 print(f"[scripter_en] Gemini warning ({model}): {exc}")
 
     if not result:
+        price_str = f"Under ${int(price)+1}" if price > 0 else "Worth Checking Out"
         result = {
             "hook_style": chosen_style,
             "hook_banner": "AMAZON VIRAL FIND",
-            "hook_overlay_lines": ["Still doing this", "the hard way?"],
+            "hook_overlay_lines": ["Smart Amazon Find", price_str],
             "narration": (
-                f"Stop wasting time when this {short_name} gets it done in seconds. "
+                f"Stop doing this the hard way when this {short_name} makes it effortless. "
                 f"It already has {reviews_spoken}, and it is {price_spoken} on Amazon. "
                 f"Tap the link on this Pin to check it out."
             ),
-            "pin_title": f"{short_name} — Practical Amazon Find Worth Checking Out",
-            "pin_description": (
-                f"Looking for a clever everyday upgrade? This {short_name} is one of our favorite practical picks "
-                f"with {reviews_spoken}. Tap to see current pricing and reviews on Amazon. #ad #amazonfinds #smartfinds"
-            ),
-            "summary": f"High-rated {short_name} with {reviews_badge} on Amazon US.",
+            "summary": f"High-rated {short_name} ({reviews_badge}) on Amazon US.",
+            "pin_variants": [
+                {
+                    "image_headline": f"The {short_name} That Saves Time Every Day",
+                    "pin_title": f"{short_name} — Clever Amazon Find for Everyday Convenience",
+                    "pin_description": f"Upgrade your daily routine with this practical {short_name}. Rated {rating:.1f} stars with {reviews_badge} on Amazon. #ad #amazonfinds #homehacks",
+                },
+                {
+                    "image_headline": f"Why {reviews_badge} Love This {short_name}",
+                    "pin_title": f"Viral {short_name} Review — {reviews_badge} on Amazon",
+                    "pin_description": f"Curious why everyone is talking about this {short_name}? Tap to check today's price and real buyer reviews on Amazon. #ad #amazonfinds #viralfinds",
+                },
+                {
+                    "image_headline": f"Clever Amazon Upgrade {price_str}",
+                    "pin_title": f"Smart {category} Upgrade: {short_name} ({price_str})",
+                    "pin_description": f"Simple, practical, and budget-friendly — this {short_name} is one of our favorite Amazon picks right now. #ad #amazonfinds #smartfinds",
+                },
+            ],
             "scene_prompts": [
-                f"Candid vertical iPhone photo of {title} being used in a real sunlit American home, realistic scale, natural window light",
-                f"Close-up vertical iPhone photo of hands demonstrating {short_name} in real use, crisp everyday details, natural indoor daylight",
-                f"Clean tidy American room after using {short_name}, the product resting neatly on the counter, warm morning light",
+                f"Bright sunlit candid vertical photo of {title} placed neatly in a clean modern American home, warm morning window light, realistic physical scale, uncluttered lifestyle magazine aesthetic",
+                f"Crisp close-up vertical lifestyle photo showing {short_name} in real practical use on a clean countertop, soft natural daylight, authentic home details",
+                f"Minimalist aesthetic vertical photo of an organized American room featuring {short_name} styled cleanly on a wood surface, warm cozy daylight",
             ],
         }
 
-    pin_desc = str(result.get("pin_description") or "").strip()
-    if "#ad" not in pin_desc.lower():
-        pin_desc = f"{pin_desc} #ad #amazonfinds".strip()
+    clean_variants: list[dict[str, str]] = []
+    for v in (result.get("pin_variants") or [])[:3]:
+        desc = str(v.get("pin_description") or "").strip()
+        if "#ad" not in desc.lower():
+            desc = f"{desc} #ad #amazonfinds".strip()
+        clean_variants.append({
+            "image_headline": str(v.get("image_headline") or short_name).strip()[:64],
+            "pin_title": str(v.get("pin_title") or short_name).strip()[:98],
+            "pin_description": desc[:460],
+        })
 
+    first_v = clean_variants[0]
     raw_lines = result.get("hook_overlay_lines") or [result.get("hook_banner", "AMAZON FIND")]
     overlay_lines = [str(x).strip()[:22] for x in raw_lines[:2] if str(x).strip()]
 
@@ -172,9 +195,10 @@ RETURN VALID JSON ONLY (no markdown fences):
         "hook_style": str(result.get("hook_style") or chosen_style),
         "hook_banner": str(result.get("hook_banner") or "AMAZON FIND").strip()[:22],
         "hook_overlay_lines": overlay_lines,
-        "narration": _sanitize_narration(str(result["narration"]).strip()),
-        "pin_title": str(result.get("pin_title") or short_name).strip()[:98],
-        "pin_description": pin_desc[:460],
+        "narration": _sanitize_narration(str(result.get("narration") or "").strip()),
+        "pin_title": first_v["pin_title"],
+        "pin_description": first_v["pin_description"],
+        "pin_variants": clean_variants,
         "summary": str(result.get("summary") or f"Popular {short_name} on Amazon US.").strip()[:140],
         "short_name": short_name,
         "price_badge": price_badge,

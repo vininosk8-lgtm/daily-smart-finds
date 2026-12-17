@@ -1,4 +1,4 @@
-"""Orchestrator for Daily Smart Finds (Amazon US + Pinterest English Video Pipeline)."""
+"""Orchestrator for Daily Smart Finds (Amazon US + Pinterest — 3 Clean Static Pins + Optional Video)."""
 
 from __future__ import annotations
 
@@ -6,13 +6,17 @@ import argparse
 import json
 import sys
 from datetime import datetime, timezone
-from pathlib import Path
 from typing import Any
 
 from config import QUEUE_PATH, SITE_BASE_URL, VIDEOS_PER_RUN
+from media_en import generate_product_scenes
+from pin_designer_en import create_static_pins
 from pinterest_publisher import (
+    publish_image_pin_api_v5,
     publish_video_pin_api_v5,
+    save_pin_assets_to_docs,
     send_english_pin_to_telegram,
+    send_static_pins_to_telegram,
     trigger_make_webhook,
     update_storefront_catalog,
 )
@@ -30,7 +34,7 @@ def save_queue(items: list[dict[str, Any]]) -> None:
     QUEUE_PATH.write_text(json.dumps(items, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
-def run_pipeline(count: int = 1, demo_mode: bool = False) -> int:
+def run_pipeline(count: int = 1, demo_mode: bool = False, mode: str = "static") -> int:
     queue = load_queue()
     if demo_mode:
         targets = [queue[0]] if queue else [{
@@ -55,44 +59,66 @@ def run_pipeline(count: int = 1, demo_mode: bool = False) -> int:
 
     if not targets:
         print("[main] No pending products with real Amazon affiliate links in data/products_queue.json yet.")
-        print("[main] Paste your amzn.to links and set status='pending' to start daily delivery!")
         return 0
 
     for prod in targets:
-        print(f"\n[main] Processing US Find: {prod['title']} (${prod.get('price_usd', 0):.2f})")
+        print(f"\n[main] Processing US Find ({mode} mode): {prod['title']} (${prod.get('price_usd', 0):.2f})")
         script = create_english_script(prod)
-        print(f"[main] Hook: {script['hook_banner']} | Title: {script['pin_title']}")
-        print(f"[main] Narration: {script['narration']}")
-
-        video_path = create_english_video(prod, script)
-        print(f"[main] Ready 9:16 Video Pin: {video_path}")
-
         dest_link = str(prod.get("affiliate_url") or SITE_BASE_URL).strip()
         if "PASTE_YOUR" in dest_link:
             dest_link = SITE_BASE_URL
 
+        api_published = False
+
+        # A. 3 Clean High-CTR Static Pins (1000x1500, 2:3)
+        if mode in ("static", "both"):
+            scenes = generate_product_scenes(prod, script.get("scene_prompts") or [], ratio="2:3")
+            pin_paths = create_static_pins(prod, script, scenes)
+            public_urls = save_pin_assets_to_docs(prod, pin_paths, hero_scene=scenes[0] if scenes else None)
+
+            if not demo_mode:
+                update_storefront_catalog(prod, script)
+                variants = script.get("pin_variants") or []
+                for idx, pub_url in enumerate(public_urls):
+                    v = variants[idx] if idx < len(variants) else {"pin_title": script["pin_title"], "pin_description": script["pin_description"]}
+                    try:
+                        res = publish_image_pin_api_v5(
+                            pub_url,
+                            title=v["pin_title"],
+                            description=v["pin_description"],
+                            link=dest_link,
+                        )
+                        if res:
+                            api_published = True
+                    except Exception as exc:
+                        print(f"[main] Pinterest API v5 static pin #{idx+1} skipped: {exc}")
+
+            send_static_pins_to_telegram(prod, script, pin_paths, published_via_api=api_published)
+
+        # B. Optional 9:16 Video Pin
+        if mode in ("video", "both"):
+            video_path = create_english_video(prod, script)
+            if not demo_mode and mode == "video":
+                update_storefront_catalog(prod, script)
+            vid_api = None
+            if not demo_mode:
+                try:
+                    vid_api = publish_video_pin_api_v5(
+                        video_path,
+                        title=script["pin_title"],
+                        description=script["pin_description"],
+                        link=dest_link,
+                    )
+                    if vid_api:
+                        api_published = True
+                except Exception as exc:
+                    print(f"[main] Pinterest API v5 video pin skipped: {exc}")
+                if not vid_api:
+                    trigger_make_webhook(prod, script, dest_link)
+            send_english_pin_to_telegram(prod, script, video_path, published_via_api=bool(vid_api))
+
         if not demo_mode:
-            update_storefront_catalog(prod, script)
-
-        api_res = None
-        if not demo_mode:
-            try:
-                api_res = publish_video_pin_api_v5(
-                    video_path,
-                    title=script["pin_title"],
-                    description=script["pin_description"],
-                    link=dest_link,
-                )
-            except Exception as exc:
-                print(f"[main] Pinterest API v5 publish skipped/failed: {exc}")
-
-            if not api_res:
-                trigger_make_webhook(prod, script, dest_link)
-
-        send_english_pin_to_telegram(prod, script, video_path, published_via_api=bool(api_res))
-
-        if not demo_mode:
-            prod["status"] = "published" if api_res else "delivered"
+            prod["status"] = "published" if api_published else "delivered"
             prod["processed_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
             save_queue(queue)
 
@@ -104,9 +130,10 @@ def main() -> int:
         sys.stdout.reconfigure(encoding="utf-8", line_buffering=True)
     parser = argparse.ArgumentParser(description="Daily Smart Finds — Amazon US + Pinterest Bot")
     parser.add_argument("--count", type=int, default=VIDEOS_PER_RUN)
-    parser.add_argument("--demo", action="store_true", help="Generates and sends 1 live English demo video to Telegram")
+    parser.add_argument("--mode", choices=["static", "video", "both"], default="static")
+    parser.add_argument("--demo", action="store_true")
     args = parser.parse_args()
-    return run_pipeline(count=args.count, demo_mode=args.demo)
+    return run_pipeline(count=args.count, demo_mode=args.demo, mode=args.mode)
 
 
 if __name__ == "__main__":

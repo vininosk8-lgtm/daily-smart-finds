@@ -231,14 +231,14 @@ def find_verified_product_video(product: dict[str, Any], dest_path: Path, max_at
     return None, 0.0
 
 
-def generate_agnes_scene(prompt: str, ref_img: Image.Image | None = None) -> Image.Image | None:
+def generate_agnes_scene(prompt: str, ref_img: Image.Image | None = None, ratio: str = "9:16") -> Image.Image | None:
     if not AGNES_API_KEY:
         return None
     payload: dict[str, Any] = {
         "model": AGNES_IMAGE_MODEL,
         "prompt": prompt,
         "size": "1K",
-        "ratio": "9:16",
+        "ratio": ratio,
     }
     if ref_img is not None:
         buf = io.BytesIO()
@@ -292,7 +292,7 @@ def generate_cloudflare_scene(prompt: str) -> Image.Image | None:
     return None
 
 
-def generate_product_scenes(product: dict[str, Any], scene_prompts: list[str]) -> list[Image.Image]:
+def generate_product_scenes(product: dict[str, Any], scene_prompts: list[str], ratio: str = "9:16") -> list[Image.Image]:
     ref_img: Image.Image | None = None
     img_url = str(product.get("image_url") or "").strip()
     if img_url.startswith("http"):
@@ -305,7 +305,7 @@ def generate_product_scenes(product: dict[str, Any], scene_prompts: list[str]) -
 
     scenes: list[Image.Image] = []
     for idx, sp in enumerate(scene_prompts[:3], 1):
-        im = generate_agnes_scene(sp, ref_img=ref_img) or generate_cloudflare_scene(sp)
+        im = generate_agnes_scene(sp, ref_img=ref_img, ratio=ratio) or generate_agnes_scene(sp, ref_img=ref_img, ratio="9:16") or generate_cloudflare_scene(sp)
         if im:
             print(f"[media_en] Scene #{idx}/3 generated ({im.size[0]}x{im.size[1]})")
             scenes.append(im)
