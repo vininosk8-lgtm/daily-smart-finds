@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily Smart Finds — Viral Gadgets, Home & Beauty Picks</title>
+  <meta name="description" content="Curated viral finds, smart home gadgets, beauty essentials, and practical everyday upgrades on Amazon US." />
+  <style>
+    :root {
+      --bg: #faf9f6;
+      --card: #ffffff;
+      --ink: #1b1918;
+      --muted: #66605c;
+      --accent: #e85d26;
+      --accent-dark: #c94816;
+      --border: #ebe6df;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+    }
+    .disclosure-bar {
+      background: #23201e;
+      color: #f3efe9;
+      text-align: center;
+      font-size: 0.82rem;
+      padding: 8px 16px;
+    }
+    header {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 40px 20px 24px;
+      text-align: center;
+    }
+    .badge {
+      display: inline-block;
+      background: #fff1eb;
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 0.78rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+    h1 {
+      font-size: clamp(1.9rem, 4vw, 2.75rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+    header p {
+      color: var(--muted);
+      max-width: 620px;
+      margin: 0 auto;
+      font-size: 1.03rem;
+    }
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin: 22px auto 10px;
+      max-width: 1080px;
+      padding: 0 20px;
+    }
+    .filter-btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--ink);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .filter-btn.active, .filter-btn:hover {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+    }
+    main {
+      max-width: 1080px;
+      margin: 18px auto 60px;
+      padding: 0 20px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 20px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.06);
+    }
+    .thumb {
+      aspect-ratio: 4 / 3;
+      background: linear-gradient(135deg, #f3ede4 0%, #e7dfd3 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .thumb-fallback {
+      font-size: 2.2rem;
+      opacity: 0.55;
+    }
+    .card-body {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      gap: 8px;
+    }
+    .cat {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+    }
+    .title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    .summary {
+      font-size: 0.9rem;
+      color: var(--muted);
+      flex: 1;
+    }
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 10px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      gap: 10px;
+    }
+    .price {
+      font-weight: 800;
+      font-size: 1.02rem;
+    }
+    .cta {
+      display: inline-block;
+      background: var(--accent);
+      color: #fff;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.88rem;
+      padding: 9px 15px;
+      border-radius: 10px;
+      transition: background 0.15s ease;
+    }
+    .cta:hover { background: var(--accent-dark); }
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 20px 44px;
+      text-align: center;
+      font-size: 0.86rem;
+      color: var(--muted);
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+    footer a { color: var(--ink); font-weight: 600; text-decoration: none; margin: 0 10px; }
+    footer a:hover { text-decoration: underline; }
+    .ftc {
+      margin-top: 12px;
+      font-size: 0.8rem;
+      max-width: 720px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+  </style>
+</head>
+<body>
+  <div class="disclosure-bar">
+    Affiliate Disclosure: As an Amazon Associate, Daily Smart Finds earns from qualifying purchases.
+  </div>
+
+  <header>
+    <div class="badge">Daily Curated Picks • US</div>
+    <h1>Daily Smart Finds</h1>
+    <p>Practical gadgets, viral home upgrades, beauty essentials, and clever everyday tools we actually recommend.</p>
+  </header>
+
+  <div class="filters" id="filters"></div>
+
+  <main>
+    <div class="grid" id="grid"></div>
+  </main>
+
+  <footer>
+    <div>
+      <a href="./index.html">Home</a>
+      <a href="./privacy.html">Privacy Policy &amp; Disclosure</a>
+    </div>
+    <p class="ftc">
+      Daily Smart Finds is a participant in the Amazon Services LLC Associates Program, an affiliate advertising program designed to provide a means for sites to earn advertising fees by advertising and linking to Amazon.com. Product prices and availability are accurate as of the date/time indicated and are subject to change.
+    </p>
+  </footer>
+
+  <script>
+    let allProducts = [];
+    let activeCategory = "All";
+
+    function renderFilters() {
+      const cats = ["All", ...new Set(allProducts.map(p => p.category || "Finds"))];
+      const wrap = document.getElementById("filters");
+      wrap.innerHTML = cats.map(c =>
+        `<button class="filter-btn ${c === activeCategory ? 'active' : ''}" onclick="setCategory('${c.replace(/'/g, "\'")}')">${c}</button>`
+      ).join("");
+    }
+
+    function setCategory(cat) {
+      activeCategory = cat;
+      renderFilters();
+      renderGrid();
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById("grid");
+      const items = activeCategory === "All"
+        ? allProducts
+        : allProducts.filter(p => (p.category || "Finds") === activeCategory);
+
+      grid.innerHTML = items.map(p => `
+        <article class="card">
+          <div class="thumb">
+            ${p.image_url ? `<img src="${p.image_url}" alt="${p.title}" loading="lazy" />` : `<span class="thumb-fallback">✨</span>`}
+          </div>
+          <div class="card-body">
+            <div class="cat">${p.category || "Viral Find"}</div>
+            <h2 class="title">${p.title}</h2>
+            <p class="summary">${p.summary || "Hand-picked high-rated product on Amazon."}</p>
+            <div class="card-footer">
+              <span class="price">${p.price_display || "Check Price"}</span>
+              <a class="cta" href="${p.affiliate_url}" target="_blank" rel="sponsored noopener noreferrer">View on Amazon →</a>
+            </div>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    fetch("./products.json?v=" + Date.now())
+      .then(r => r.json())
+      .then(data => {
+        allProducts = Array.isArray(data) ? data : [];
+        renderFilters();
+        renderGrid();
+      })
+      .catch(() => {
+        document.getElementById("grid").innerHTML = "<p>Loading curated finds...</p>";
+      });
+  </script>
+</body>
+</html>

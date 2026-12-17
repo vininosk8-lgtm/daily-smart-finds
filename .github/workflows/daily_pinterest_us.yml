@@ -1,0 +1,82 @@
+name: Daily Smart Finds — US Pinterest Video Pin Bot
+
+on:
+  schedule:
+    # 10:00 AM EST (15:00 UTC) — peak US Pinterest traffic window
+    - cron: "0 15 * * *"
+  workflow_dispatch:
+    inputs:
+      count:
+        description: "Number of English videos to generate"
+        required: false
+        default: "1"
+      demo_mode:
+        description: "Run live English demo video without needing real amzn.to links yet (true/false)"
+        required: false
+        default: "false"
+
+permissions:
+  contents: write
+
+jobs:
+  generate-us-pin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install Linux fonts for English captions
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-dejavu-core fonts-liberation
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Generate English 9:16 Video Pin and deliver
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          AGNES_API_KEY: ${{ secrets.AGNES_API_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          PINTEREST_ACCESS_TOKEN: ${{ secrets.PINTEREST_ACCESS_TOKEN }}
+          PINTEREST_BOARD_ID: ${{ secrets.PINTEREST_BOARD_ID }}
+          MAKE_WEBHOOK_URL: ${{ secrets.MAKE_WEBHOOK_URL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          VIDEOS_PER_RUN: ${{ github.event.inputs.count || '1' }}
+        run: |
+          if [ "${{ github.event.inputs.demo_mode }}" = "true" ]; then
+            python main.py --demo
+          else
+            python main.py --count "${VIDEOS_PER_RUN}"
+          fi
+
+      - name: Upload video artifact backup
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: us-pinterest-pin-${{ github.run_number }}
+          path: output/*.mp4
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Commit updated storefront and product queue
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/products_queue.json docs/products.json 2>/dev/null || true
+          git diff --cached --quiet || git commit -m "chore: update US storefront & queue [skip ci]"
+          git push || true
