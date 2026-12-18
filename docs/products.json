@@ -1,5 +1,15 @@
 [
   {
+    "id": "amz-B0CPLVLFK2",
+    "title": "5-in-1 Immersion Blender",
+    "category": "Kitchen Gadgets",
+    "price_display": "Check on Amazon",
+    "summary": "This versatile 5-in-1 immersion blender is a top-rated kitchen essential for fast meal prep and easy cleanup.",
+    "image_url": "./pins/thumb_amz-B0CPLVLFK2.jpg",
+    "affiliate_url": "https://link.amazon/B03PyVtQk",
+    "added_at": "2026-12-18"
+  },
+  {
     "id": "amz-B0764HS4SL",
     "title": "Fullstar Vegetable Chopper",
     "category": "Kitchen Gadgets",
@@ -27,16 +37,6 @@
     "summary": "The viral pet hair remover that actually works on furniture and rugs for under 20 dollars.",
     "image_url": "",
     "affiliate_url": "https://link.amazon/B0b6nUAoK",
-    "added_at": "2026-12-17"
-  },
-  {
-    "id": "amz-B0CPLVLFK2",
-    "title": "5-in-1 Immersion Blender",
-    "category": "Kitchen Gadgets",
-    "price_display": "Check on Amazon",
-    "summary": "★ 4.5 (8,885 Amazon reviews) — Turelar Immersion Blender Handheld Corded, 1100W 5 in 1 Hand Blender Set",
-    "image_url": "",
-    "affiliate_url": "https://link.amazon/B03PyVtQk",
     "added_at": "2026-12-17"
   },
   {
